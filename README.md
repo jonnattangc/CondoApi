@@ -12,6 +12,7 @@
 [![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=jonnattangc_java.server&metric=code_smells)](https://sonarcloud.io/summary/new_code?id=jonnattangc_java.server)
 [![Duplicated Lines (%)](https://sonarcloud.io/api/project_badges/measure?project=jonnattangc_java.server&metric=duplicated_lines_density)](https://sonarcloud.io/summary/new_code?id=jonnattangc_java.server)
 [![Lines of Code](https://sonarcloud.io/api/project_badges/measure?project=jonnattangc_java.server&metric=ncloc)](https://sonarcloud.io/summary/new_code?id=jonnattangc_java.server)
+[![Quality gate](https://sonarcloud.io/api/project_badges/quality_gate?project=jonnattangc_java.server)](https://sonarcloud.io/summary/new_code?id=jonnattangc_java.server)
 
 ---
 
