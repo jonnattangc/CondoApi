@@ -26,6 +26,7 @@ import org.springframework.util.MultiValueMap;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import cl.jonnattan.emulator.dto.ErrorData;
 import cl.jonnattan.emulator.interfaces.ICard;
 import cl.jonnattan.emulator.interfaces.IConfigurations;
 import cl.jonnattan.emulator.interfaces.IEdr;
@@ -105,10 +106,22 @@ class EdrControllerTest {
 	}
 
 	@Test
-	void connectToken_retornaAccessToken() {
+	void connectToken_retornaAccessToken() throws Exception {
 		when(edrExternal.generarAccessToken()).thenReturn(Map.of("access_token", "T", "expires_in", 3600));
 		ResponseEntity<Object> rsp = controller.connectToken("grant_type=client_credentials");
 		assertEquals(HttpStatus.OK, rsp.getStatusCode());
+	}
+
+	@Test
+	void connectToken_emulatorException_retornaConflictConMensaje() throws Exception {
+		when(edrExternal.generarAccessToken()).thenThrow(new EmulatorException("Error ejecutando servicio EDR"));
+
+		ResponseEntity<Object> rsp = controller.connectToken("grant_type=client_credentials");
+
+		assertEquals(HttpStatus.CONFLICT, rsp.getStatusCode());
+		ErrorData error = (ErrorData) rsp.getBody();
+		assertEquals("Error ejecutando servicio EDR", error.getMessage());
+		verify(configService).evaluateEndpoint("/connect/token");
 	}
 
 	@Test
@@ -118,13 +131,13 @@ class EdrControllerTest {
 	}
 
 	@Test
-	void mfaValidate_usaEstadoDelServicio() {
+	void mfaValidate_usaEstadoDelServicio() throws Exception {
 		when(edrExternal.validarMfa(any())).thenReturn(new RespuestaExterna(HttpStatus.BAD_REQUEST, Map.of()));
 		assertEquals(HttpStatus.BAD_REQUEST, controller.mfaValidate("{}").getStatusCode());
 	}
 
 	@Test
-	void mfaRequest_usaCuerpoDelServicio() {
+	void mfaRequest_usaCuerpoDelServicio() throws Exception {
 		when(edrExternal.solicitarMfa(any())).thenReturn(new RespuestaExterna(HttpStatus.OK, Map.of("data", Map.of())));
 		ResponseEntity<Object> rsp = controller.mfaRequest("{\"rut\":\"1-9\",\"product\":\"TRT\"}");
 		assertEquals(HttpStatus.OK, rsp.getStatusCode());

@@ -116,7 +116,7 @@ public class EdrController {
 		return ejecutar("/login/ticket", HttpStatus.OK, h -> edrService.loginEdr(headersRx));
 	}
 
-	@Operation(summary = "Autenticar JUNAEB", description = "Emula el login de TRJ y retorna el ticket correspondiente.")
+	@Operation(summary = "Autenticar TRJ", description = "Emula el login de TRJ y retorna el ticket correspondiente.")
 	@PostMapping(value = "/login/beanuj", consumes = { MediaType.APPLICATION_FORM_URLENCODED_VALUE }, produces = { MediaType.APPLICATION_FORM_URLENCODED_VALUE })
 	public ResponseEntity<Object> loginJunaeb(@Parameter(hidden = true) @RequestHeader MultiValueMap<String, String> headersRx) {
 		logger.info("****************************/login/beanuj****************************");
@@ -140,7 +140,7 @@ public class EdrController {
 	@PostMapping(value = "/connect/token")
 	public ResponseEntity<Object> connectToken(@RequestBody(required = false) String cuerpo) {
 		logger.info("****************************/connect/token****************************");
-		return new ResponseEntity<>(edrExternal.generarAccessToken(), HttpStatus.OK);
+		return ejecutar("/connect/token", HttpStatus.OK, h -> edrExternal.generarAccessToken());
 	}
 
 	// ------------------------------------------------------------------
@@ -294,26 +294,29 @@ public class EdrController {
 	@Operation(summary = "Detalle de tarjeta EDG", description = "Detalle de una tarjeta de alimentacion.")
 	@PostMapping(value = "/card-api/api/v2/cards/cardDetail")
 	public ResponseEntity<Object> cardDetail(@RequestBody(required = false) Map<String, Object> cuerpo) {
-		return new ResponseEntity<>(edrExternal.detalleTarjeta(texto(cuerpo, "cardNumber")), HttpStatus.OK);
+		return ejecutar("/card-api/api/v2/cards/cardDetail", HttpStatus.OK,
+				h -> edrExternal.detalleTarjeta(texto(cuerpo, "cardNumber")));
 	}
 
 	@Operation(summary = "Activar tarjeta EDG", description = "Activa una tarjeta de alimentacion.")
 	@PostMapping(value = "/card-api/api/v2/cards/activate-card")
 	public ResponseEntity<Object> activateCard(@RequestBody(required = false) Map<String, Object> cuerpo) {
-		return new ResponseEntity<>(edrExternal.activarTarjeta(texto(cuerpo, "cardNumber")), HttpStatus.OK);
+		return ejecutar("/card-api/api/v2/cards/activate-card", HttpStatus.OK,
+				h -> edrExternal.activarTarjeta(texto(cuerpo, "cardNumber")));
 	}
 
 	@Operation(summary = "Asignar PIN EDG", description = "Asigna el PIN de una tarjeta de alimentacion.")
 	@PostMapping(value = "/card-api/api/v2/cards/assign-pin")
 	public ResponseEntity<Object> assignPin(@RequestBody(required = false) Map<String, Object> cuerpo) {
-		return new ResponseEntity<>(edrExternal.asignarPin(texto(cuerpo, "cardNumber"), texto(cuerpo, "pin"),
-				texto(cuerpo, "beneficiary_rut")), HttpStatus.OK);
+		return ejecutar("/card-api/api/v2/cards/assign-pin", HttpStatus.OK, h -> edrExternal.asignarPin(
+				texto(cuerpo, "cardNumber"), texto(cuerpo, "pin"), texto(cuerpo, "beneficiary_rut")));
 	}
 
 	@Operation(summary = "Operaciones de tarjeta EDG", description = "Operaciones registradas de una tarjeta.")
 	@PostMapping(value = "/card-api/api/v2/cards/operations")
 	public ResponseEntity<Object> operations(@RequestBody(required = false) Map<String, Object> cuerpo) {
-		return new ResponseEntity<>(edrExternal.operaciones(texto(cuerpo, "cardNumber")), HttpStatus.OK);
+		return ejecutar("/card-api/api/v2/cards/operations", HttpStatus.OK,
+				h -> edrExternal.operaciones(texto(cuerpo, "cardNumber")));
 	}
 
 	// ------------------------------------------------------------------
@@ -323,55 +326,61 @@ public class EdrController {
 	@Operation(summary = "Saldo por RUT y digitos", description = "Datos y saldo de una tarjeta por RUT de beneficiario y ultimos digitos.")
 	@GetMapping(value = "/card-balance/api/v2/beneficiary/{rut}/card/{digits}")
 	public ResponseEntity<Object> saldoTarjeta(@PathVariable("rut") String rut, @PathVariable("digits") String digits) {
-		return new ResponseEntity<>(edrExternal.saldoTarjeta(rut, digits), HttpStatus.OK);
+		return ejecutar("/card-balance/api/v2/beneficiary/{rut}/card/{digits}", HttpStatus.OK,
+				h -> edrExternal.saldoTarjeta(rut, digits));
 	}
 
 	@Operation(summary = "Tarjeta por cliente y beneficiario", description = "Informacion de tarjeta para traspasos.")
 	@GetMapping(value = "/api/v1/clients/{client}/beneficiaries/{beneficiary}")
 	public ResponseEntity<Object> tarjetaPorCliente(@PathVariable("client") String client, @PathVariable("beneficiary") String beneficiary) {
-		return new ResponseEntity<>(edrExternal.tarjetaPorCliente(client, beneficiary), HttpStatus.OK);
+		return ejecutar("/api/v1/clients/{client}/beneficiaries/{beneficiary}", HttpStatus.OK,
+				h -> edrExternal.tarjetaPorCliente(client, beneficiary));
 	}
 
 	@Operation(summary = "Historial de traspasos", description = "Historial de traspasos de una tarjeta.")
 	@GetMapping(value = "/api/v1/foods/beneficiaries/{beneficiary}/cards/{digits}/actions/transfers")
 	public ResponseEntity<Object> historialTraspasos(@PathVariable("beneficiary") String beneficiary, @PathVariable("digits") String digits) {
-		return new ResponseEntity<>(edrExternal.historialTraspasos(beneficiary, digits), HttpStatus.OK);
+		return ejecutar("/api/v1/foods/beneficiaries/{beneficiary}/cards/{digits}/actions/transfers", HttpStatus.OK,
+				h -> edrExternal.historialTraspasos(beneficiary, digits));
 	}
 
 	@Operation(summary = "Limite de traspaso por cliente", description = "Monto minimo y maximo de traspaso del cliente.")
 	@GetMapping(value = "/api/v1/clients/{client}")
 	public ResponseEntity<Object> limiteTraspaso(@PathVariable("client") String client) {
-		return new ResponseEntity<>(edrExternal.limiteTraspaso(client), HttpStatus.OK);
+		return ejecutar("/api/v1/clients/{client}", HttpStatus.OK, h -> edrExternal.limiteTraspaso(client));
 	}
 
 	@Operation(summary = "Ejecutar traspaso", description = "Ejecuta un traspaso de saldo entre tarjetas.")
 	@PostMapping(value = "/api/v1/transfer")
 	public ResponseEntity<Object> transfer(@RequestBody(required = false) String cuerpo) {
-		return new ResponseEntity<>(edrExternal.ejecutarTraspaso(cuerpo), HttpStatus.OK);
+		return ejecutar("/api/v1/transfer", HttpStatus.OK, h -> edrExternal.ejecutarTraspaso(cuerpo));
 	}
 
 	@Operation(summary = "Afiliado por codigo", description = "Datos de un afiliado de comercio por codigo.")
 	@GetMapping(value = "/api/v1/affiliates/{code}")
 	public ResponseEntity<Object> afiliadoPorCodigo(@PathVariable("code") String code) {
-		return new ResponseEntity<>(edrExternal.afiliadoPorCodigo(code), HttpStatus.OK);
+		return ejecutar("/api/v1/affiliates/{code}", HttpStatus.OK, h -> edrExternal.afiliadoPorCodigo(code));
 	}
 
 	@Operation(summary = "Afiliados por nombre", description = "Busqueda de afiliados por nombre.")
 	@GetMapping(value = "/api/v1/affiliates")
 	public ResponseEntity<Object> afiliadoPorNombre(@RequestParam(name = "name", required = false) String name) {
-		return new ResponseEntity<>(edrExternal.afiliadoPorNombre(name == null ? "" : name), HttpStatus.OK);
+		return ejecutar("/api/v1/affiliates", HttpStatus.OK,
+				h -> edrExternal.afiliadoPorNombre(name == null ? "" : name));
 	}
 
 	@Operation(summary = "Estado de pagos de afiliado", description = "Indica si el afiliado tiene pagos habilitados.")
 	@GetMapping(value = "/api/v1/affiliates/{code}/payments")
 	public ResponseEntity<Object> estadoPagosAfiliado(@PathVariable("code") String code) {
-		return new ResponseEntity<>(edrExternal.estadoPagosAfiliado(code), HttpStatus.OK);
+		return ejecutar("/api/v1/affiliates/{code}/payments", HttpStatus.OK,
+				h -> edrExternal.estadoPagosAfiliado(code));
 	}
 
 	@Operation(summary = "Token buscador de comercios", description = "Genera un token de intercambio para el buscador de comercios.")
 	@PostMapping(value = "/buscador-comercios-api/api/v1/auth/generate-exchange-token")
 	public ResponseEntity<Object> tokenBuscadorComercios(@RequestBody(required = false) String cuerpo) {
-		return new ResponseEntity<>(edrExternal.tokenBuscadorComercios(), HttpStatus.OK);
+		return ejecutar("/buscador-comercios-api/api/v1/auth/generate-exchange-token", HttpStatus.OK,
+				h -> edrExternal.tokenBuscadorComercios());
 	}
 
 	// ------------------------------------------------------------------
@@ -381,37 +390,21 @@ public class EdrController {
 	@Operation(summary = "Enviar correo EDG", description = "No envia el correo: imprime su contenido en consola.")
 	@PostMapping(value = "/notification/api/v1/Email")
 	public ResponseEntity<Object> enviarCorreoEdg(@RequestBody(required = false) String cuerpo) {
-		return new ResponseEntity<>(edrExternal.enviarCorreo(cuerpo), HttpStatus.OK);
+		return ejecutar("/notification/api/v1/Email", HttpStatus.OK, h -> edrExternal.enviarCorreo(cuerpo));
 	}
 
 	@Operation(summary = "MFA: solicitar codigo", description = "Genera un codigo OTP y lo imprime en consola.")
 	@PostMapping(value = "/identity/api/v1/users/actions/request-authentication")
 	public ResponseEntity<Object> mfaRequest(@RequestBody(required = false) String cuerpo) {
-		IEdrExternal.RespuestaExterna r = edrExternal.solicitarMfa(cuerpo);
-		return new ResponseEntity<>(r.cuerpo(), r.estado());
+		return ejecutar("/identity/api/v1/users/actions/request-authentication", HttpStatus.OK,
+				h -> edrExternal.solicitarMfa(cuerpo));
 	}
 
 	@Operation(summary = "MFA: validar codigo", description = "Valida el codigo OTP emitido por la solicitud MFA.")
 	@PostMapping(value = "/identity/api/v1/users/actions/authenticate")
 	public ResponseEntity<Object> mfaValidate(@RequestBody(required = false) String cuerpo) {
-		IEdrExternal.RespuestaExterna r = edrExternal.validarMfa(cuerpo);
-		return new ResponseEntity<>(r.cuerpo(), r.estado());
-	}
-
-	// ------------------------------------------------------------------
-	// Softtoken
-	// ------------------------------------------------------------------
-
-	@Operation(summary = "Softtoken: validar OTP", description = "Valida un OTP de softtoken (siempre valido en el emulador).")
-	@PostMapping(value = "/soft-token-mapi/rest/checkValidOtpByUserId")
-	public ResponseEntity<Object> softtokenValidarOtp(@RequestBody(required = false) String cuerpo) {
-		return new ResponseEntity<>(edrExternal.validarOtpSofttoken(), HttpStatus.OK);
-	}
-
-	@Operation(summary = "Softtoken: borrar ILCAT", description = "Borra un dispositivo ILCAT asociado a un usuario.")
-	@PostMapping(value = "/soft-token-mapi/rest/deleteIlcatIdByUserId")
-	public ResponseEntity<Object> softtokenBorrarIlcat(@RequestBody(required = false) String cuerpo) {
-		return new ResponseEntity<>(edrExternal.borrarIlcatSofttoken(), HttpStatus.OK);
+		return ejecutar("/identity/api/v1/users/actions/authenticate", HttpStatus.OK,
+				h -> edrExternal.validarMfa(cuerpo));
 	}
 
 	// ------------------------------------------------------------------
@@ -422,8 +415,10 @@ public class EdrController {
 	@PostMapping(path = "/commerceapps/sendMail")
 	public ResponseEntity<Object> sendMail(@RequestBody(required = false) String cuerpo) {
 		logger.info("****************************/commerceapps/sendMail****************************");
-		edrExternal.enviarCorreo(cuerpo);
-		return new ResponseEntity<>(new CommerceMailResponseDTO(), HttpStatus.OK);
+		return ejecutar("/commerceapps/sendMail", HttpStatus.OK, h -> {
+			edrExternal.enviarCorreo(cuerpo);
+			return new CommerceMailResponseDTO();
+		});
 	}
 
 	@Operation(summary = "Obtener token Commerce", description = "Emite un token de acceso emulado para una aplicacion Commerce.")
@@ -454,6 +449,9 @@ public class EdrController {
 		try {
 			configService.evaluateEndpoint(endpoint);
 			Object cuerpo = accion.ejecutar(headersTx);
+			if (cuerpo instanceof IEdrExternal.RespuestaExterna respuesta) {
+				return new ResponseEntity<>(respuesta.cuerpo(), headersTx, respuesta.estado());
+			}
 			return new ResponseEntity<>(cuerpo, headersTx, estadoOk);
 		} catch (EmulatorException e) {
 			return error(HttpStatus.CONFLICT, e.getCode(), e.getMessage(), headersTx);
