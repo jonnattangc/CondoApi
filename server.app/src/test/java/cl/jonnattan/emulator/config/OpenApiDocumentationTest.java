@@ -62,15 +62,19 @@ class OpenApiDocumentationTest {
 
 		List<String> paths = List.of(
 				"/config/update", "/config/create", "/config/save", "/config/list",
-				"/commerceapps/sendMail", "/commerceapps/getToken",
-				"/pay/ptm/v1/authorizations", "/pay/ptm/v1/voids",
-				"/tsp/ttm/v1/enrollments", "/tsp/ttm/v1/par/search",
-				"/tsp/ttm/v1/tokens/{token}", "/tsp/ttm/v1/tokens/{token}/acquired",
-				"/pay/prm/v1/requestors/{requestor}/logon",
-				"/tsp/trm/v1/requestors/{requestor}/logon",
-				"/tsp/ttm/v1/tokens/{token}/cryptograms",
+				"/edr/commerceapps/sendMail", "/edr/commerceapps/getToken",
+				"/edr/pay/ptm/v1/authorizations", "/edr/pay/ptm/v1/voids",
+				"/edr/tsp/ttm/v1/enrollments", "/edr/tsp/ttm/v1/par/search",
+				"/edr/tsp/ttm/v1/tokens/{token}", "/edr/tsp/ttm/v1/tokens/{token}/acquired",
+				"/edr/pay/prm/v1/requestors/{requestor}/logon",
+				"/edr/tsp/trm/v1/requestors/{requestor}/logon",
+				"/edr/tsp/ttm/v1/tokens/{token}/cryptograms",
+				"/edr/connect/token", "/edr/notification/api/v1/Email",
+				"/edr/identity/api/v1/users/actions/request-authentication",
+				"/edr/identity/api/v1/users/actions/authenticate",
+				"/edr/card-api/api/v2/cards/cardDetail", "/edr/api/v1/affiliates/{code}",
 				"/cxp/**", "/edr/login/tickettest", "/edr/login/ticket", "/edr/login/beanuj",
-				"/api/v1/foods/cards/**", "/page/users/save", "/page/users",
+				"/edr/api/v1/foods/cards/**", "/page/users/save", "/page/users",
 				"/door/open", "/validate/{imei}", "/save");
 
 		assertThat(paths).allMatch(path -> response.contains("\"" + path + "\""));

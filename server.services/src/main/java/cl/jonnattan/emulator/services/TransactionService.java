@@ -109,6 +109,10 @@ public class TransactionService implements ITransactions {
 			}
 			// Se responde lo mismo, esto identifica la transaccion de manera unica
 			response.setTransaction(request.getTransaction());
+			// El backend necesita el id de autorizacion para reversar la transaccion
+			cl.jonnattan.emulator.dto.Authorization autorizacion = new cl.jonnattan.emulator.dto.Authorization();
+			autorizacion.setId(authId);
+			request.getTransaction().setAuthorization(autorizacion);
 			// Esto es lo que importa para IONIX
 			EdrPaymentAuthorizeResponseDTO.Transactionex trans = new EdrPaymentAuthorizeResponseDTO.Transactionex();
 			trans.setStatus(UtilConst.STATUS_APPROVED);

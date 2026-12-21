@@ -90,27 +90,6 @@ La especificación incluye requests, responses, headers, parámetros y códigos 
 | POST   | `/config/save`    | `AppConfigurationRequestDTO`     | `String`                          | Persiste la configuración.                    |
 | GET    | `/config/list`    | —                                | `AppListConfigurationDTOResponse` | Lista todas las configuraciones.              |
 
-### Pagos y Tokens (TecApi) — `CetipaController`
-
-| Método | Path                                              | Request                                    | Response       | Descripción                                               |
-|--------|---------------------------------------------------|--------------------------------------------|----------------|-----------------------------------------------------------|
-| POST   | `/pay/ptm/v1/authorizations`                      | `EdrPayAuthorizeRequestDTO`                | `IEmulator`    | Autoriza una transacción de pago.                         |
-| POST   | `/pay/ptm/v1/voids`                               | `EdrPaymentReverseRequestDTO`              | `IEmulator`    | Reversa o anula una transacción autorizada.               |
-| POST   | `/tsp/ttm/v1/enrollments`                         | `EdrTokenEnrollmentRequestDTO`             | `IEmulator`    | Enrola un dispositivo o tarjeta.                          |
-| POST   | `/tsp/ttm/v1/par/search`                          | `EdrTokenGetDigitalPanRequestDTO`          | `IEmulator`    | Búsqueda de tarjeta digital (PAR).                        |
-| GET    | `/tsp/ttm/v1/tokens/{token}`                      | —                                          | `IEmulator`    | Obtiene el detalle del token.                             |
-| POST   | `/tsp/ttm/v1/tokens/{token}/acquired`             | —                                          | `String`       | Notifica que el token fue adquirido.                      |
-| POST   | `/tsp/ttm/v1/tokens/{token}/cryptograms`          | `EdrPaymentCreateCryptogramRequestDTO`     | `IEmulator`    | Genera criptograma para el token.                         |
-| POST   | `/pay/prm/v1/requestors/{requestor}/logon`        | `EdrPaymentLogonRequestDTO`                | `IEmulator`    | Logon PRM (Payment Requestor). Retorna `access_token` en header. |
-| POST   | `/tsp/trm/v1/requestors/{requestor}/logon`        | `EdrTokenLogonRequestDTO`                  | `IEmulator`    | Logon TRM (Token Requestor). Retorna `access_token` en header. |
-
-### Commerce — `/commerceapps`
-
-| Método | Path                      | Request                   | Response                   | Descripción                              |
-|--------|---------------------------|---------------------------|----------------------------|------------------------------------------|
-| POST   | `/commerceapps/sendMail`  | Body crudo                | `CommerceMailResponseDTO`  | Simula envío de email desde Commerce.    |
-| POST   | `/commerceapps/getToken`  | `MultiValueMap` (headers) | `CommerceTokenResponseDTO` | Emite token de acceso emulado.           |
-
 ### CXP (proxy ChileExpress) — `/cxp`
 
 | Método | Path        | Request                 | Response            | Descripción                                              |
@@ -118,19 +97,53 @@ La especificación incluye requests, responses, headers, parámetros y códigos 
 | POST   | `/cxp/**`   | `HttpServletRequest`    | `ICxpResponse`      | Reenvía POST al backend CXP configurado dinámicamente.   |
 | GET    | `/cxp/**`   | `HttpServletRequest`    | `String`            | Reenvía GET al backend CXP configurado dinámicamente.    |
 
-### Logon externos — `/edr`
+### EDR — controlador unico `EdrController` (contexto `/edr`)
 
-| Método | Path                      | Request                   | Response   | Descripción                     |
-|--------|---------------------------|---------------------------|------------|---------------------------------|
-| POST   | `/edr/login/tickettest`   | `MultiValueMap` (headers) | `String`   | Logon de prueba (EDR).      |
-| POST   | `/edr/login/ticket`       | `MultiValueMap` (headers) | `String`   | Logon EDR.                  |
-| POST   | `/edr/login/beanuj`       | `MultiValueMap` (headers) | `String`   | Logon JUNAEB.                   |
+Un unico controlador emula todos los servicios externos que consume el backend EDR. Cada ruta conserva el path real del servicio, por lo que para usar el emulador basta con cambiar la baseurl de cada servicio al host del emulador (ver tabla mas abajo). Las respuestas siguen el contrato que el backend deserializa.
 
-### EDR-EGD Foods
+| Servicio | Metodo | Path (bajo `/edr`) | Descripcion |
+|---|---|---|---|
+| Login | POST | `/login/ticket`, `/login/beanuj`, `/login/tickettest` | Login de prueba TRT / TRJ |
+| Login SWT | POST | `/sitefinity/Authenticate/SWT`, `/Sitefinity/Authenticate/SWT` | Ticket SWT (credenciales en form o headers) |
+| OAuth / SSO | POST | `/connect/token` | access_token (client_credentials) |
+| TecApi pagos | POST | `/pay/ptm/v1/authorizations`, `/pay/ptm/v1/voids` | Autorizar y reversar |
+| TecApi pagos | GET | `/pay/ptm/v1/authorizations/status/**`, `/pay/ptm/v1/voids/status/**` | Estado de autorizacion y reversa |
+| TecApi tokens | POST | `/tsp/ttm/v1/enrollments` (responde 201), `/tsp/ttm/v1/par/search` | Enrolar y buscar PAN |
+| TecApi tokens | GET / POST | `/tsp/ttm/v1/tokens/{token}`, `.../acquired`, `.../delete`, `.../cryptograms` | Token |
+| TecApi requestors | POST | `/pay/prm/v1/requestors/{id}/logon`, `/tsp/trm/v1/requestors/{id}/logon` | Logon (access_token en header) |
+| EDG tarjetas (foods) | ANY | `/api/v1/foods/cards/**` | Consulta y acciones de tarjeta |
+| EDG card-api v2 | POST | `/card-api/api/v2/cards/{cardDetail,activate-card,assign-pin,operations}` | Detalle, activacion, PIN y operaciones |
+| EDG saldo | GET | `/card-balance/api/v2/beneficiary/{rut}/card/{digits}` | Saldo |
+| EDG traspasos | GET / POST | `/api/v1/clients/{client}`, `/api/v1/clients/{client}/beneficiaries/{b}`, `/api/v1/foods/beneficiaries/{b}/cards/{d}/actions/transfers`, `/api/v1/transfer` | Limites, tarjeta, historial y traspaso |
+| EDG comercios | GET | `/api/v1/affiliates/{code}`, `/api/v1/affiliates?name=`, `/api/v1/affiliates/{code}/payments` | Afiliados |
+| Buscador comercios | POST | `/buscador-comercios-api/api/v1/auth/generate-exchange-token` | Token de busqueda |
+| Notificaciones | POST | `/notification/api/v1/Email`, `/commerceapps/sendMail` | **No envia correo**: imprime el contenido en consola |
+| MFA | POST | `/identity/api/v1/users/actions/request-authentication` | Genera OTP y lo **imprime en consola** |
+| MFA | POST | `/identity/api/v1/users/actions/authenticate` | Valida el OTP impreso (400 si es incorrecto) |
+| Softtoken | POST | `/soft-token-mapi/rest/checkValidOtpByUserId`, `/soft-token-mapi/rest/deleteIlcatIdByUserId` | Validacion y borrado de ILCAT |
+| Commerce | POST | `/commerceapps/getToken` | Token emulado de aplicacion Commerce |
 
-| Método | Path                        | Request               | Response      | Descripción                              |
-|--------|-----------------------------|-----------------------|---------------|------------------------------------------|
-| ANY    | `/api/v1/foods/cards/**`    | `HttpServletRequest`  | `IEmulator`   | Búsqueda y procesamiento de tarjetas.    |
+#### Configuracion del backend EDR (solo cambia el host)
+
+Reemplaza el esquema y host del servicio por `http://TU_SERVIDOR:PUERTO/emulator/edr`, conservando el path original:
+
+| Propiedad | Nuevo valor |
+|---|---|
+| `apitec.url` | `http://TU_SERVIDOR:PUERTO/emulator/edr` |
+| `edg.access-token.url`, `edg.transfer-amount.access-token.url`, `edg.pay-with-commerce-code.access-token.url`, `edg.notification-email.get-token.url`, `edg.mfa-request-authentication.connect-token.url` | `http://TU_SERVIDOR:PUERTO/emulator/edr/connect/token` |
+| `edg.url` | `http://TU_SERVIDOR:PUERTO/emulator/edr/api/v1/foods/cards/` |
+| `edg.url-get-base` | `http://TU_SERVIDOR:PUERTO/emulator/edr/card-api/api/v2/cards` |
+| `edg.transfer-balance.base-url` | `http://TU_SERVIDOR:PUERTO/emulator/edr/card-balance/api/v2/` |
+| `edg.transfer-amount.base-url`, `edg.pay-with-commerce-code.base-url` | `http://TU_SERVIDOR:PUERTO/emulator/edr/api/v1/` |
+| `edg.notification-email.base-url` | `http://TU_SERVIDOR:PUERTO/emulator/edr/notification/api/v1/Email` |
+| `edg.mfa-request-authentication.url` | `http://TU_SERVIDOR:PUERTO/emulator/edr/identity/api/v1/users/actions/request-authentication` |
+| `edg.mfa-validate-authentication.url` | `http://TU_SERVIDOR:PUERTO/emulator/edr/identity/api/v1/users/actions/authenticate` |
+| `edg.authentication.ticket.url` | `http://TU_SERVIDOR:PUERTO/emulator/edr/sitefinity/Authenticate/SWT` |
+| `edg.authentication.junaeb.url` | `http://TU_SERVIDOR:PUERTO/emulator/edr/Sitefinity/Authenticate/SWT` |
+| `edg.flex-commerce-search-token.path` | `http://TU_SERVIDOR:PUERTO/emulator/edr/buscador-comercios-api/api/v1/auth/generate-exchange-token` |
+| `softtoken.url` | `http://TU_SERVIDOR:PUERTO/emulator/edr/soft-token-mapi` |
+
+No se emulan Firebase (Realtime Database / FCM), Kong ni el acceso directo a base de datos: usan SDKs o protocolos que no dependen solo de una baseurl HTTP.
 
 ### Página personal — `/page`
 

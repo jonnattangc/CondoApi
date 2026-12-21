@@ -2,14 +2,9 @@ package cl.jonnattan.emulator.services;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.HttpStatusCodeException;
-import org.springframework.web.client.RestTemplate;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -19,54 +14,68 @@ import cl.jonnattan.emulator.interfaces.IEdr;
 import cl.jonnattan.emulator.interfaces.IUtilities;
 import cl.jonnattan.emulator.utils.EmulatorException;
 
+/**
+ * Servicio de autenticacion EDR emulada (tickets SWT de TRT y TRJ).
+ *
+ * Responde siempre de forma local: no realiza llamadas a servicios reales.
+ */
 @Service
 public class EdrService implements IEdr {
 
 	private static final Logger logger = LoggerFactory.getLogger(EdrService.class);
 
+	/** Realm usado cuando la solicitud no informa uno */
+	private static final String REALM_DEFECTO = "EMULATOR";
+
 	private final ObjectMapper objectMapper;
 	private final IDaoUser userRepository;
 	private final IUtilities util;
-	private final RestTemplate restTemplateWithTimeout;
 
-	public EdrService(ObjectMapper objectMapper, IDaoUser userRepository, IUtilities util,
-			RestTemplate restTemplateWithTimeout) {
+	public EdrService(ObjectMapper objectMapper, IDaoUser userRepository, IUtilities util) {
 		this.objectMapper = objectMapper;
 		this.userRepository = userRepository;
 		this.util = util;
-		this.restTemplateWithTimeout = restTemplateWithTimeout;
 	}
 
+	/**
+	 * Autentica un usuario emulado y genera el ticket SWT correspondiente.
+	 *
+	 * @param headerRx cabeceras o parametros del login (wrap_name, wrap_password, realm)
+	 * @return cadena con wrap_access_token y su expiracion
+	 * @throws EmulatorException si faltan credenciales o el usuario no puede persistirse
+	 */
 	@Transactional
 	@Override
-	public String loginEdenred(MultiValueMap<String, String> headerRx) throws EmulatorException {
-
-		logger.info("Service de login");
-		String response = "";
+	public String loginEdr(MultiValueMap<String, String> headerRx) throws EmulatorException {
+		logger.info("Service de login EDR emulado");
 		try {
 			String header = objectMapper.writeValueAsString(headerRx);
-
-			String name = headerRx.get("wrap_name").get(0);
-			String pass = headerRx.get("wrap_password").get(0);
-			String realm = headerRx.get("realm").get(0);
-			// inicio con un valor al azar
-			String accesstoken = util.SHA256(header);
-			String msg = String.format("name: %s pass: %s realm: %s", name, pass, realm);
-			logger.info("{}", msg);
-			logger.info("Request Header: {}", header);
-
-			String textRealLogin = realLogin(name, pass, realm);
-
-			if (textRealLogin != null) {
-				accesstoken = textRealLogin;
+			String name = primerValor(headerRx, "wrap_name");
+			String pass = primerValor(headerRx, "wrap_password");
+			String realm = primerValor(headerRx, "realm");
+			if (realm == null) {
+				realm = REALM_DEFECTO;
 			}
+			if (name == null || pass == null) {
+				throw new EmulatorException("Faltan credenciales de login", "1222");
+			}
+			String accesstoken = util.SHA256(header);
+			logger.info("name: {} realm: {}", name, realm);
+
 			User user = userRepository.findByNameUserAndPassword(name, pass);
 			if (user != null) {
 				user.setAccessToken(accesstoken);
 				userRepository.save(user);
 				logger.info("#### User Id: {}", user.getId());
 			} else {
-				user = new User();
+				// rut y mail son obligatorios y unicos: se derivan del nombre de usuario
+				user = userRepository.findByRut(name);
+				if (user == null) {
+					user = new User();
+					user.setRut(name);
+					user.setMail(name + "@emulador.local");
+					user.setType(cl.jonnattan.emulator.enums.EUserType.NORMAL);
+				}
 				user.setNameUser(name);
 				user.setPassword(pass);
 				user.setRealm(realm);
@@ -75,65 +84,25 @@ public class EdrService implements IEdr {
 				userRepository.save(user);
 			}
 
-			if (textRealLogin == null) {
-				long ms = System.currentTimeMillis() + (24L * 3600L * 1000L);
-				response = String.format("wrap_access_token=%s&wrap_access_token_expires_in=%d", accesstoken,(ms / 1000));
-			} else {
-				response = accesstoken;
-			}
-			logger.info("response: {}", accesstoken);
+			long expiraEpoch = (System.currentTimeMillis() + (24L * 3600L * 1000L)) / 1000L;
+			return String.format("wrap_access_token=%s&wrap_access_token_expires_in=%d", accesstoken, expiraEpoch);
+		} catch (EmulatorException e) {
+			throw e;
 		} catch (Exception e) {
+			logger.error("Error en login EDR", e);
 			throw new EmulatorException("No se puede logear user", "1223");
 		}
-		return response;
 	}
 
 	/**
-	 * Realiza el login en la pagina
+	 * Obtiene el primer valor de una clave del mapa de parametros.
 	 *
-	 * @param name
-	 * @param pass
-	 * @param realm
-	 * @return
+	 * @param mapa parametros o cabeceras recibidas
+	 * @param clave nombre del parametro a buscar
+	 * @return primer valor de la clave o null si no existe
 	 */
-	private String realLogin(final String name, final String pass, final String realm) {
-		String body = null;
-		try {
-			HttpHeaders httpHeaders = new HttpHeaders();
-			httpHeaders.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
-			httpHeaders.set("sf_persistent", "false");
-			httpHeaders.set("deflate", "true");
-			httpHeaders.set("wrap_name", name);
-			httpHeaders.set("wrap_password", pass);
-			httpHeaders.set("realm", realm);
-			// ticket x defecto
-			String url = "https://certificacion.edenred.cl/EdenredPrivateWebPortal/sitefinity/Authenticate/SWT";
-			if (realm.contains("EdenredJunaebWebPortal")) {
-				url = "https://certificacion.edenred.cl/EdenredJunaebWebPortal/Sitefinity/Authenticate/SWT";
-			}
-
-			HttpEntity<?> request = new HttpEntity<>(httpHeaders);
-			logger.info("endpoint: {} ", url);
-			HttpEntity<String> response = restTemplateWithTimeout.postForEntity(url, request, String.class);
-			String msg = String.format("%s",util.toJson(response));
-			logger.info("Response: {}", msg);
-
-			body = response.getBody();
-			if (body == null || !body.contains("wrap_access_token")) {
-				body = null;
-			}
-
-		} catch (NumberFormatException e) {
-			logger.error("Error", e);
-
-		} catch (HttpStatusCodeException hsce) {
-			logger.error("Error Http", hsce);
-
-		} catch (org.springframework.web.client.RestClientException restEx) {
-			logger.error("Error Http", restEx);
-
-		}
-		return body;
+	private String primerValor(MultiValueMap<String, String> mapa, String clave) {
+		java.util.List<String> valores = mapa.get(clave);
+		return valores == null || valores.isEmpty() ? null : valores.get(0);
 	}
-
 }
