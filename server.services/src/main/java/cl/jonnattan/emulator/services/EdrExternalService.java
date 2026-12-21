@@ -243,9 +243,14 @@ public class EdrExternalService implements IEdrExternal {
 			Map<String, Object> data = new LinkedHashMap<>();
 			data.put("guid", guid);
 			data.put("expiration", expira.toString());
+			// EDG siempre incluye al menos un mensaje en la solicitud de OTP: el backend lee messages[0]
+			Map<String, Object> mensaje = new LinkedHashMap<>();
+			mensaje.put("level", "INFO");
+			mensaje.put("text", "Código OTP enviado");
+			mensaje.put("code", "OTP_SENT");
 			Map<String, Object> meta = new LinkedHashMap<>();
 			meta.put("status", SUCCEEDED);
-			meta.put("messages", new ArrayList<Object>());
+			meta.put("messages", List.of(mensaje));
 			Map<String, Object> r = new LinkedHashMap<>();
 			r.put("data", data);
 			r.put("meta", meta);
