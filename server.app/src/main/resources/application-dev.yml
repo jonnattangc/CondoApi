@@ -54,6 +54,14 @@ app:
   secure:
     aes:
       key: ${AES_KEY}
+  security:
+    mobile-auth-key: ${MOBILE_AUTH_KEY}
+    pqc:
+      # PKCS#8 Base64 de la llave privada ML-KEM-768 (generar con PqcKeyGeneratorTool)
+      private-key: ${PQC_PRIVATE_KEY}
+      key-id: ${PQC_KEY_ID}
+      # Llave maestra AES-256 (32 bytes Base64) para cifrar kemSecret en reposo
+      at-rest-key: ${PQC_AT_REST_KEY}
     
 cxp:
   select: 2

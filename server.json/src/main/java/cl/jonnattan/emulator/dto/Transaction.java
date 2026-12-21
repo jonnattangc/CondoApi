@@ -12,4 +12,6 @@ public class Transaction {
 	private String currency;
 	private String rrn;
 	private Merchant merchant;
+	/** Identificador de autorizacion devuelto por el emulador en la respuesta de pago */
+	private Authorization authorization;
 }

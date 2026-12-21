@@ -1,43 +1,53 @@
-FROM maven:3.9-eclipse-temurin-25 as compilador
+# syntax=docker/dockerfile:1
 
-RUN echo "Se crea carpeta de servidor" && \
-    mkdir app
-
-COPY . /app
-
-RUN echo "Se compila la aplicación" && \
-    cd /app && \
-    mvn clean package -DskipTests && \
-    cp -f server.app/target/*.jar ./servidor.jar
-
-FROM eclipse-temurin:25-jre
-
-LABEL version=1.0.0
-LABEL description="Jonnattan Griffiths"
-LABEL product="Spring Boot Server App"
-
-RUN useradd jonnattan && \
-    mkdir -p /app/logs/ 
-
-COPY --from=compilador /app/servidor.jar /app/servidor.jar
-
-RUN chown -R jonnattan:jonnattan /app && \
-    chmod -R 755 /app
+FROM maven:3.9-eclipse-temurin-25 AS build
 
 WORKDIR /app
 
-USER jonnattan
+COPY pom.xml ./
+COPY server.app/pom.xml server.app/pom.xml
+COPY server.dao/pom.xml server.dao/pom.xml
+COPY server.domain/pom.xml server.domain/pom.xml
+COPY server.json/pom.xml server.json/pom.xml
+COPY server.services/pom.xml server.services/pom.xml
 
-ENV PORT 8050
-ENV CONTEXT /emulator
-ENV LOG_LEVEL debug
-ENV BD_ADDR ''
-ENV BD_PORT '3306'
-ENV BD_NAME ''
-ENV BD_USER ''
-ENV BD_PASS ''
-ENV ENV dev
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn -B -ntp dependency:go-offline
+
+COPY . .
+
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn -B -ntp clean verify
+
+FROM eclipse-temurin:25-jre-alpine
+
+LABEL version="1.2.0"
+LABEL description="API Emulator Server con Java 25"
+LABEL product="Spring Boot Server App"
+
+RUN addgroup -S app && \
+    adduser -S -G app app && \
+    mkdir -p /app/logs && \
+    chown -R app:app /app
+
+COPY --from=build --chown=app:app /app/server.app/target/server.app-*.jar /app/servidor.jar
+
+WORKDIR /app
+
+USER app
+
+ENV PORT=8050 \
+    CONTEXT=/emulator \
+    LOG_LEVEL=INFO \
+    BD_ADDR=mysql \
+    BD_PORT=3306 \
+    BD_NAME=emulator \
+    ENV=dev \
+    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75.0"
 
 EXPOSE 8050
 
-CMD [ "java", "-Xmx512m", "-Xms256m", "-jar", "servidor.jar" ]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
+    CMD wget -q -O /dev/null "http://127.0.0.1:${PORT}${CONTEXT}/actuator/health" || exit 1
+
+CMD ["java", "-jar", "/app/servidor.jar"]

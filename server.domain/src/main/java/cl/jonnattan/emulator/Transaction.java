@@ -12,6 +12,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Lob;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
@@ -36,13 +37,16 @@ public class Transaction {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	@Column(name = "request",nullable = false, columnDefinition = "TEXT")
+	@Lob
+	@Column(name = "request", nullable = false)
 	private String request;
 
-	@Column(name = "json_id", nullable = false, columnDefinition = "TEXT")
+	@Lob
+	@Column(name = "json_id", nullable = false)
 	private String jsonId;
 	
-	@Column(name = "data", nullable = false, columnDefinition = "TEXT")
+	@Lob
+	@Column(name = "data", nullable = false)
 	private String data;
 
 	@Column(name = "authorization_id")

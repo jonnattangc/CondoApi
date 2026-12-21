@@ -9,12 +9,17 @@
 **/.project
 **/.lst
 **/.settings
+**/*.jar
 antrun
 .DS_Store
 .project
 .classpath
 .factorypath
 .vscode/
+.claude/
+CLAUDE.md
+AGENTS.md
+.env
 .cursor/*
 !.cursor/skills/
 !.cursor/skills/**
