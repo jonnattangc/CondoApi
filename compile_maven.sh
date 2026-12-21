@@ -1,10 +1,11 @@
 #!/bin/sh
 
 # Ruta donde est'a instalado el SDK
-#export JAVA_HOME=/Library/Java/JavaVirtualMachines/openjdk.jdk/Contents/Home
+# MAC export JAVA_HOME=/Library/Java/JavaVirtualMachines/openjdk.jdk/Contents/Home
+export JAVA_HOME=/home/jonnattan/tools/jdk-25
 # ac'a poner la ruta donde bajaron el ID
-#export MAVEN_HOME=/home/jonnattan/utils/apache-maven-3.8.6
-export MAVEN_HOME=/Users/jonnattangriffiths/tools/apache-maven-3.9.14
+export MAVEN_HOME=/home/jonnattan/tools/apache-maven-3.9.16
+#export MAVEN_HOME=/Users/jonnattangriffiths/tools/apache-maven-3.9.14
 export PATH=$PATH:$MAVEN_HOME/bin
 
 export ENV=local

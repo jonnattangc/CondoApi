@@ -14,20 +14,20 @@
 		<url/>
 	</organization>
 	<properties>
-		<maven.compiler.source>21</maven.compiler.source>
-		<maven.compiler.target>21</maven.compiler.target>
+		<maven.compiler.release>25</maven.compiler.release>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-		<java.version>21</java.version>
+		<java.version>25</java.version>
 		<test.version>1.2.0-SNAPSHOT</test.version>
 		<spring.boot.version>4.0.5</spring.boot.version>
+		<springdoc.version>3.3.0</springdoc.version>
 		<javax.json-api.version>1.1.4</javax.json-api.version>
 		<hibernate-types-52.version>2.6.1</hibernate-types-52.version>
 		<javax.json.version>1.1.4</javax.json.version>
 		<org.osgi.core.version>1.0.0</org.osgi.core.version>
-		<lombok.version>1.18.38</lombok.version>
+		<lombok.version>1.18.48</lombok.version>
 		<maven-bundle-plugin.version>4.2.1</maven-bundle-plugin.version>
-		<jacoco.version>0.8.12</jacoco.version>
+		<jacoco.version>0.8.16</jacoco.version>
 	</properties>
 
 	<dependencyManagement>
@@ -47,6 +47,13 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-dependencies</artifactId>
 				<version>${spring.boot.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+			<dependency>
+				<groupId>org.springdoc</groupId>
+				<artifactId>springdoc-openapi-bom</artifactId>
+				<version>${springdoc.version}</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>

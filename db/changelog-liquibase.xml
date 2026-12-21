@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd"
+        logicalFilePath="changelog-liquibase.xml">
+
+    <!-- Linea base: estado previo a la primera tarea -->
+    <!-- TAG: el XSD no admite comment ni rollback junto a tagDatabase; marcar un TAG no modifica el esquema (rollback sin accion) -->
+    <changeSet id="tag-baseline" author="jonnattan">
+        <preConditions onFail="HALT" onError="HALT"
+                       onFailMessage="El tag baseline ya existe en el changelog de la base">
+            <sqlCheck expectedResult="0">
+                SELECT COUNT(*) FROM ${database.databaseChangeLogTableName} WHERE TAG = 'baseline'
+            </sqlCheck>
+        </preConditions>
+        <tagDatabase tag="baseline"/>
+    </changeSet>
+
+    <!-- tarea-pqc-device-id: columnas ML-KEM en neighbour -->
+    <include file="changesets/tarea-pqc-device-id/001-add-column-neighbour-kem-secret.xml" relativeToChangelogFile="true"/>
+    <include file="changesets/tarea-pqc-device-id/002-add-column-neighbour-kem-key-id.xml" relativeToChangelogFile="true"/>
+    <!-- TAG: el XSD no admite comment ni rollback junto a tagDatabase; marcar un TAG no modifica el esquema (rollback sin accion) -->
+    <changeSet id="tag-tarea-pqc-device-id" author="jonnattan">
+        <preConditions onFail="HALT" onError="HALT"
+                       onFailMessage="El tag tarea-pqc-device-id ya existe en el changelog de la base">
+            <sqlCheck expectedResult="0">
+                SELECT COUNT(*) FROM ${database.databaseChangeLogTableName} WHERE TAG = 'tarea-pqc-device-id'
+            </sqlCheck>
+        </preConditions>
+        <tagDatabase tag="tarea-pqc-device-id"/>
+    </changeSet>
+
+</databaseChangeLog>

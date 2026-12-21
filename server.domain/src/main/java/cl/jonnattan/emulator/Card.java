@@ -9,6 +9,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Lob;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
@@ -33,13 +34,15 @@ public class Card {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	@Column(name = "request", nullable = false, columnDefinition = "TEXT")
+	@Lob
+	@Column(name = "request", nullable = false)
 	private String request;
 
 	@Column(name = "token")
 	private String token;
 	
-	@Column(name = "profile", nullable = false, columnDefinition = "TEXT")
+	@Lob
+	@Column(name = "profile", nullable = false)
 	private String profile;
 	
 	@Column(name = "r_id")

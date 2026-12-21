@@ -15,6 +15,13 @@ import cl.jonnattan.emulator.dto.cxp.CxpResponseDTO;
 import cl.jonnattan.emulator.dto.cxp.ICxpResponse;
 import cl.jonnattan.emulator.interfaces.ICxp;
 import cl.jonnattan.emulator.utils.EmulatorException;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.parameters.RequestBody;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
@@ -27,6 +34,7 @@ import jakarta.servlet.http.HttpServletRequest;
  */
 @RestController
 @RequestMapping("/cxp")
+@Tag(name = "CXP", description = "Proxy emulado para servicios Chilexpress")
 public class CxpController {
 
 	private static final Logger logger = LoggerFactory.getLogger(CxpController.class);
@@ -37,8 +45,12 @@ public class CxpController {
 		this.cxpService = cxpService;
 	}
 
+	@Operation(summary = "Reenviar solicitud POST a CXP", description = "Procesa cualquier subruta de /cxp y emula la respuesta del backend configurado.", requestBody = @RequestBody(required = false, description = "Cuerpo JSON reenviado al servicio CXP", content = @Content(schema = @Schema(type = "object"))), responses = {
+			@ApiResponse(responseCode = "200", description = "Respuesta del servicio CXP", content = @Content(schema = @Schema(implementation = CxpResponseDTO.class))),
+			@ApiResponse(responseCode = "409", description = "Error al procesar la solicitud CXP", content = @Content(schema = @Schema(implementation = CxpResponseDTO.class))) })
 	@PostMapping(value = "/**")
-	public ResponseEntity<ICxpResponse> postCxp(HttpServletRequest request, @RequestHeader HttpHeaders headerRx) {
+	public ResponseEntity<ICxpResponse> postCxp(@Parameter(hidden = true) HttpServletRequest request,
+			@Parameter(hidden = true) @RequestHeader HttpHeaders headerRx) {
 		logger.info("Rcv POST Msg from CXP");
 		HttpStatus status = HttpStatus.OK;
 		ICxpResponse response = null;
@@ -56,8 +68,12 @@ public class CxpController {
 		return new ResponseEntity<>(response, status);
 	}
 
+	@Operation(summary = "Reenviar solicitud GET a CXP", description = "Procesa cualquier subruta de /cxp y retorna la respuesta de texto del backend configurado.", responses = {
+			@ApiResponse(responseCode = "200", description = "Respuesta del servicio CXP", content = @Content(schema = @Schema(implementation = String.class))),
+			@ApiResponse(responseCode = "409", description = "Error al procesar la solicitud CXP", content = @Content(schema = @Schema(implementation = String.class))) })
 	@GetMapping(value = "/**")
-	public ResponseEntity<String> getCxp(HttpServletRequest request, @RequestHeader HttpHeaders headerRx) {
+	public ResponseEntity<String> getCxp(@Parameter(hidden = true) HttpServletRequest request,
+			@Parameter(hidden = true) @RequestHeader HttpHeaders headerRx) {
 		logger.info("Rcv GET msg from CXP");
 		HttpStatus status = HttpStatus.OK;
 		String response = "Ok";

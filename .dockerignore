@@ -4,3 +4,7 @@ logs
 *.md
 *.sh
 server.jar
+.env
+**/target
+.github
+.claude

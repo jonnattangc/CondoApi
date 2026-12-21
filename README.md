@@ -23,10 +23,11 @@ Emulador de APIs de terceros construido para apoyar el desarrollo mobile y prueb
 
 | Componente          | Versión  |
 |---------------------|----------|
-| Java                | 21       |
+| Java                | 25       |
 | Spring Boot         | 4.0.5    |
+| Springdoc OpenAPI   | 3.3.0    |
 | MySQL Connector     | 8.0.33   |
-| Lombok              | 1.18.38  |
+| Lombok              | 1.18.48  |
 | BouncyCastle        | 1.70     |
 | Apache HttpClient   | 4.5.14   |
 | Log4j2              | 2.21.0   |
@@ -60,6 +61,25 @@ java.server/
 ## Endpoints
 
 > Base path: `${CONTEXT}` (por defecto `/emulator`). Todos los ejemplos omiten el context path.
+
+### Documentación interactiva
+
+Con la aplicación en ejecución, la documentación OpenAPI y Swagger UI está disponible en:
+
+- **Swagger UI:** `http://localhost:8050/emulator/swagger-ui.html`
+- **OpenAPI JSON:** `http://localhost:8050/emulator/v3/api-docs/api`
+- **OpenAPI YAML:** `http://localhost:8050/emulator/v3/api-docs/api.yaml`
+- **Actuator:** `http://localhost:8050/emulator/v3/api-docs/actuator`
+
+La especificación incluye requests, responses, headers, parámetros y códigos de estado de todos los controladores. Para ejecutar `/door/open` o `/validate/{imei}` desde Swagger UI, presiona **Authorize** e ingresa el valor completo del header `Authorization` con el formato `Basic <MOBILE_AUTH_KEY>`.
+
+### Condominio — Puertas y vecinos
+
+| Método | Path               | Request                | Response                  | Descripción                                      |
+|--------|--------------------|------------------------|---------------------------|--------------------------------------------------|
+| POST   | `/door/open`       | `DoorRequestDTO`       | `DoorResponseDTO`         | Abre una puerta después de validar al vecino.    |
+| GET    | `/validate/{imei}` | Header `Authorization` | `ValidateImeiResponseDTO` | Valida un dispositivo y obtiene sus datos.       |
+| POST   | `/save`            | `NeighbourRequestDTO`  | `Boolean`                 | Registra un vecino y su dispositivo.             |
 
 ### Configuración dinámica — `/config`
 
@@ -119,6 +139,12 @@ java.server/
 | POST   | `/page/users/save`   | `MultiValueMap` (form-urlencoded)    | `IEmulator`   | Registra un usuario nuevo (CORS).    |
 | GET    | `/page/users`        | —                                    | `IEmulator`   | Lista los usuarios (CORS).           |
 
+### Operación
+
+| Método | Path               | Request | Response | Descripción                                  |
+|--------|--------------------|---------|----------|----------------------------------------------|
+| GET    | `/actuator/health` | —       | JSON     | Consulta el estado de salud de la aplicación. |
+
 ## Configuración
 
 La aplicación selecciona su perfil activo mediante la variable `ENV` (`local`, `dev`, `prod`).
@@ -127,8 +153,8 @@ La aplicación selecciona su perfil activo mediante la variable `ENV` (`local`, 
 
 | Variable     | Descripción                                     | Default       |
 |--------------|-------------------------------------------------|---------------|
-| `ENV`        | Perfil Spring activo.                           | `dev`         |
-| `PORT`       | Puerto HTTP del servidor.                       | `8089`        |
+| `ENV`        | Perfil Spring activo.                           | `local` (`dev` en Docker) |
+| `PORT`       | Puerto HTTP interno del servidor.               | `8050`        |
 | `CONTEXT`    | Context path de la aplicación.                  | `/emulator`   |
 | `BD_ADDR`    | Host MySQL.                                     | —             |
 | `BD_PORT`    | Puerto MySQL.                                   | `3306`        |
@@ -136,7 +162,13 @@ La aplicación selecciona su perfil activo mediante la variable `ENV` (`local`, 
 | `BD_USER`    | Usuario MySQL.                                  | —             |
 | `BD_PASS`    | Password MySQL.                                 | —             |
 | `LOG_LEVEL`  | Nivel de logging (`DEBUG`, `INFO`, ...).        | `INFO`        |
-| `AES_KEY`    | Clave AES para cifrado (32+ caracteres).        | —             |
+| `AES_KEY`    | Clave AES para cifrado.                         | —             |
+| `MOBILE_AUTH_KEY` | Token compartido para autenticación móvil. | —             |
+| `PQC_PRIVATE_KEY` | Llave privada ML-KEM-768 (PKCS#8 Base64). | —             |
+| `PQC_KEY_ID` | Identificador de la llave pública publicada a la app. | —             |
+| `PQC_AT_REST_KEY` | Llave AES-256 (32 bytes Base64) para cifrar `kem_secret` en reposo. | —             |
+
+Para generar el par de llaves: `java -cp server.services/target/classes cl.jonnattan.emulator.utils.PqcKeyGeneratorTool` (requiere Java 25). Imprime la privada PKCS#8, la pública RAW (1184 bytes, va en `--dart-define=PQC_SERVER_PK`), el key id y una llave at-rest nueva. `/save` exige `kem_ct` y `key_id`; `/door/open` exige las cabeceras `X-Device-Hash`, `X-Timestamp`, `X-Nonce` y `X-Signature`.
 
 ### Persistencia
 
@@ -165,14 +197,38 @@ mvn clean package
 java -Xmx1024m -Xms512m -jar server.app/target/server.app-1.2.0-SNAPSHOT.jar
 ```
 
-### Docker
+### Docker Compose (API y MySQL)
+
+Requisitos: Docker con el plugin Compose v2. No se necesita Java ni Maven en el host.
 
 ```bash
-docker build -t java-server:v1 .
-docker-compose up -d
+cp .env.example .env
+# Reemplaza todas las claves de ejemplo antes de iniciar los servicios.
+docker compose up --build -d
+docker compose ps
+curl --fail http://localhost:8050/emulator/actuator/health
 ```
 
-`docker-compose.yml` publica el puerto `8089` y lee las variables desde `../envs/java_server.env`. El `Dockerfile` usa build multi-stage con Maven 3.9 y Eclipse Temurin 25 como runtime.
+La API queda disponible en `http://localhost:8050/emulator` y MySQL solo es accesible desde la red interna de Compose. Los datos y logs usan volúmenes persistentes. El build multi-stage compila y ejecuta las pruebas con Java 25; la imagen final usa Eclipse Temurin 25 JRE sobre Alpine y un usuario sin privilegios.
+
+Variables adicionales de Compose:
+
+| Variable | Descripción | Default |
+|----------|-------------|---------|
+| `API_PORT` | Puerto publicado en el host. | `8050` |
+| `BD_ROOT_PASSWORD` | Password root del MySQL incluido. | — |
+
+Para detener los servicios sin borrar los datos:
+
+```bash
+docker compose down
+```
+
+Para ejecutar todas las pruebas con Java 25 sin instalar Maven:
+
+```bash
+docker run --rm -v "$PWD":/app -w /app maven:3.9-eclipse-temurin-25 mvn clean verify
+```
 
 ## Seguridad
 

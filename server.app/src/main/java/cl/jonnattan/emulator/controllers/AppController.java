@@ -2,6 +2,11 @@ package cl.jonnattan.emulator.controllers;
 
 
 import cl.jonnattan.emulator.dto.AppListConfigurationDTOResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -31,6 +36,7 @@ import jakarta.validation.Valid;
  */
 @RestController
 @RequestMapping("/config")
+@Tag(name = "Configuración", description = "Administración del comportamiento de los endpoints emulados")
 public class AppController {
 
 	private static final Logger logger = LoggerFactory.getLogger(AppController.class);
@@ -41,6 +47,9 @@ public class AppController {
 		this.configService = configService;
 	}
 
+	@Operation(summary = "Actualizar configuración", description = "Actualiza la respuesta emulada de un endpoint existente.", responses = {
+			@ApiResponse(responseCode = "200", description = "Configuración actualizada", content = @Content(mediaType = "text/plain", schema = @Schema(implementation = String.class))),
+			@ApiResponse(responseCode = "400", description = "Configuración o datos de entrada inválidos", content = @Content(mediaType = "text/plain", schema = @Schema(implementation = String.class))) })
 	@PostMapping(value = "/update")
 	public ResponseEntity<String> update(@Valid @RequestBody AppConfigurationRequestDTO request) {
 		logger.info(UtilConst.LINE);
@@ -55,6 +64,9 @@ public class AppController {
 		return new ResponseEntity<>(success, status);
 	}
 
+	@Operation(summary = "Crear configuración", description = "Crea una configuración de respuesta para un endpoint.", responses = {
+			@ApiResponse(responseCode = "200", description = "Configuración creada", content = @Content(mediaType = "text/plain", schema = @Schema(implementation = String.class))),
+			@ApiResponse(responseCode = "400", description = "Configuración o datos de entrada inválidos", content = @Content(mediaType = "text/plain", schema = @Schema(implementation = String.class))) })
 	@PostMapping(value = "/create")
 	public ResponseEntity<String> create(@Valid @RequestBody AppConfigurationRequestDTO request) {
 		logger.info(UtilConst.LINE);
@@ -69,6 +81,9 @@ public class AppController {
 		return new ResponseEntity<>(success, status);
 	}
 
+	@Operation(summary = "Guardar configuración", description = "Persiste la configuración indicada para un endpoint.", responses = {
+			@ApiResponse(responseCode = "200", description = "Configuración guardada", content = @Content(mediaType = "text/plain", schema = @Schema(implementation = String.class))),
+			@ApiResponse(responseCode = "400", description = "Configuración o datos de entrada inválidos", content = @Content(mediaType = "text/plain", schema = @Schema(implementation = String.class))) })
 	@PostMapping(value = "/save")
 	public ResponseEntity<String> save(@Valid @RequestBody AppConfigurationRequestDTO request) {
 		logger.info(UtilConst.LINE);
@@ -83,6 +98,9 @@ public class AppController {
 		return new ResponseEntity<>(success, status);
 	}
 
+	@Operation(summary = "Listar configuraciones", description = "Obtiene todas las configuraciones registradas en el emulador.", responses = {
+			@ApiResponse(responseCode = "200", description = "Configuraciones encontradas", content = @Content(schema = @Schema(implementation = AppListConfigurationDTOResponse.class))),
+			@ApiResponse(responseCode = "500", description = "Error al consultar las configuraciones", content = @Content) })
 	@GetMapping(value = "/list")
 	public ResponseEntity<AppListConfigurationDTOResponse> list(){
 		logger.info(UtilConst.LINE);

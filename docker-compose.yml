@@ -1,16 +1,37 @@
+name: condo-api
+
 services:
   java-service:
-    container_name: java-server
-    image: java-server:prod
-    build: .
-    restart: always
-    deploy:
-      replicas: 1
-    env_file:
-      - ../envs/java_server.env
+    container_name: condo-api
+    image: jonnattangc/condo-api:1.0.0
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    init: true
+    environment:
+      ENV: dev
+      PORT: 8050
+      CONTEXT: /emulator
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      BD_ADDR: ${BD_ADDR:-192.168.1.71}
+      BD_PORT: ${BD_PORT:-3306}
+      BD_NAME: ${BD_NAME:-emulator}
+      BD_USER: ${BD_USER:-emulator}
+      BD_PASS: ${BD_PASS:?Define BD_PASS en .env}
+      AES_KEY: ${AES_KEY:?Define AES_KEY en .env}
+      MOBILE_AUTH_KEY: ${MOBILE_AUTH_KEY:?Define MOBILE_AUTH_KEY en .env}
+      PQC_PRIVATE_KEY: ${PQC_PRIVATE_KEY:?Define PQC_PRIVATE_KEY en .env}
+      PQC_KEY_ID: ${PQC_KEY_ID:?Define PQC_KEY_ID en .env}
+      PQC_AT_REST_KEY: ${PQC_AT_REST_KEY:?Define PQC_AT_REST_KEY en .env}
+    volumes:
+      - ./logs:/app/logs
     networks:
-      - db-net
+      - backend
     ports:
-      - 8050:8050
+      - "${API_PORT:-8050}:8050"
+
 networks:
-  db-net:
+  backend:
+    driver: bridge
+

@@ -14,11 +14,15 @@ import jakarta.servlet.http.HttpServletRequest;
 public class AllRequestFilter implements Filter {
 
 	private static final Logger logger = Logger.getLogger(AllRequestFilter.class.getName());
-
+	
 	@Override
 	public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
 			throws IOException, ServletException {
 		HttpServletRequest httpRequest = (HttpServletRequest) request;
+		if (isExcludedRequest(httpRequest)) {
+			chain.doFilter(httpRequest, response);
+			return;
+		}
 		logger.info("====================== INIT ===========================");
 		logger.info("URI           :" + httpRequest.getRequestURI());
 		logger.info("RemoteAddr    :" + httpRequest.getRemoteAddr());
@@ -27,6 +31,12 @@ public class AllRequestFilter implements Filter {
 		logger.info("Real IP :" + httpRequest.getHeader("X-Real-IP"));
 		chain.doFilter(httpRequest, response);
 		logger.info("====================== END ===========================");
+	}
+
+	private boolean isExcludedRequest(HttpServletRequest request) {
+		String requestUri = request.getRequestURI();
+		return requestUri.contains("/actuator") || requestUri.contains("/swagger-ui")
+				|| requestUri.contains("/v3/api-docs");
 	}
 
 }
